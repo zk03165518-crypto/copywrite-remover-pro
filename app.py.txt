@@ -1,0 +1,55 @@
+import streamlit as st
+import google.generativeai as genai
+import datetime
+
+# 1. API Configuration (Secrets se lein)
+try:
+    genai.configure(api_key=st.secrets["GOOGLE_API_KEY"])
+    model = genai.GenerativeModel('gemini-1.5-flash')
+except:
+    st.error("API Key configure nahi hai. Streamlit Secrets mein ja kar add karein.")
+
+# 2. Session State Setup
+if 'start_time' not in st.session_state:
+    st.session_state['start_time'] = datetime.datetime.now()
+    st.session_state['logged_in'] = False
+
+# 3. Time Check (30 minutes = 1800 seconds)
+def get_remaining_time():
+    elapsed = datetime.datetime.now() - st.session_state['start_time']
+    remaining = 1800 - elapsed.total_seconds()
+    return max(0, remaining)
+
+# 4. Login Function
+def login():
+    st.sidebar.title("Login")
+    user = st.sidebar.text_input("Username")
+    pwd = st.sidebar.text_input("Password", type="password")
+    if st.sidebar.button("Login"):
+        # Yahan apne customers ki list banayein
+        if (user == "hina123" and pwd == "password123") or (user == "customer1" and pwd == "abc"):
+            st.session_state['logged_in'] = True
+            st.rerun()
+        else:
+            st.sidebar.error("Galat username ya password!")
+
+# 5. App Interface
+st.title("🎥 AI Copyright Optimizer")
+
+remaining = get_remaining_time()
+
+if st.session_state['logged_in'] or remaining > 0:
+    if not st.session_state['logged_in']:
+        st.warning(f"Free Trial Active! Time remaining: {int(remaining/60)} minutes.")
+    else:
+        st.success("Logged in successfully!")
+
+    video_link = st.text_input("Video link ya content paste karein:")
+    if st.button("Analyze & Optimize"):
+        prompt = f"Analyze this content: {video_link}. Suggest how to make it copyright-free and safe for YouTube."
+        response = model.generate_content(prompt)
+        st.write("### Suggestions:")
+        st.write(response.text)
+else:
+    st.error("Trial khatam ho gaya! Access ke liye login karein.")
+    login()
